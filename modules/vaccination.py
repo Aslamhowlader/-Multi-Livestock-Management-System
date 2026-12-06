@@ -2,6 +2,7 @@ import customtkinter as ctk
 from tkinter import messagebox, ttk
 from database import execute, validate_date
 from datetime import date, datetime
+from modules.vaccination_logic import validate_vaccination_input, classify_due
 
 # ---------- Theme ----------
 ACCENT = "#1f6aa5"
@@ -138,10 +139,9 @@ class VaccinationFrame(ctk.CTkFrame):
         self.tree.column("date", width=110, anchor="center")
         self.tree.column("due_date", width=110, anchor="center")
 
-        # ট্যাগ: Due Soon (লাল), Completed (সবুজ), Normal (স্বাভাবিক)
         self.tree.tag_configure("overdue", foreground=RED)
         self.tree.tag_configure("due_soon", foreground=ORANGE)
-        self.tree.tag_configure("completed", foreground=GREEN)
+        self.tree.tag_configure("upcoming", foreground=GREEN)
         self.tree.tag_configure("normal", foreground=TEXT)
 
         scroll = ttk.Scrollbar(table_card, orient="vertical",
@@ -216,22 +216,21 @@ class VaccinationFrame(ctk.CTkFrame):
         for w in (self.aid, self.vac, self.vdate, self.ddate, self.notes):
             w.delete(0, "end")
 
-    # ---------- Validation ----------
+    # ---------- Validation (using pure logic) ----------
     def _collect(self):
-        if not self.aid.get().strip():
-            raise ValueError("Animal ID is required.")
-        vdate = self.vdate.get().strip()
-        ddate = self.ddate.get().strip()
-        if vdate and not validate_date(vdate):
-            raise ValueError("Vaccine date must be YYYY-MM-DD.")
-        if ddate and not validate_date(ddate):
-            raise ValueError("Due date must be YYYY-MM-DD.")
+        d = validate_vaccination_input(
+            self.aid.get(),
+            self.vac.get(),
+            self.vdate.get(),
+            self.ddate.get(),
+            self.notes.get(),
+        )
         return (
-            self.aid.get().strip(),
-            self.vac.get().strip() or None,
-            vdate or None,
-            ddate or None,
-            self.notes.get().strip() or None,
+            d["animal_id"],
+            d["vaccine_name"],
+            d["vaccine_date"],
+            d["due_date"],
+            d["notes"],
         )
 
     # ---------- CRUD ----------
@@ -296,7 +295,7 @@ class VaccinationFrame(ctk.CTkFrame):
         )
         self._fill(rows)
 
-    # ---------- Fill table with status tags ----------
+    # ---------- Fill table with status tags (using classify_due) ----------
     def _fill(self, rows):
         self.tree.delete(*self.tree.get_children())
         today = date.today()
@@ -308,13 +307,7 @@ class VaccinationFrame(ctk.CTkFrame):
                 try:
                     due_d = (due if isinstance(due, date)
                              else datetime.strptime(str(due), "%Y-%m-%d").date())
-                    delta = (due_d - today).days
-                    if delta < 0:
-                        tag = "overdue"
-                    elif delta <= 30:
-                        tag = "due_soon"
-                    else:
-                        tag = "completed"
+                    tag = classify_due(due_d, today)
                 except Exception:
                     tag = "normal"
 

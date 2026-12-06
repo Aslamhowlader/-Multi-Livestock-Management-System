@@ -1,6 +1,7 @@
 import customtkinter as ctk
 from tkinter import messagebox, ttk
-from database import execute, validate_date
+from database import execute
+from modules.sales_logic import validate_sale_input
 
 # ---------- Theme ----------
 ACCENT = "#1f6aa5"
@@ -156,14 +157,14 @@ class SalesFrame(ctk.CTkFrame):
 
         total = execute("SELECT COUNT(*) AS c FROM sales",
                         fetch=True)[0]["c"]
-        total_amount = execute(
+        total_amount = float(execute(
             "SELECT IFNULL(SUM(total),0) AS t FROM sales", fetch=True
-        )[0]["t"]
-        this_month = execute(
+        )[0]["t"])
+        this_month = float(execute(
             "SELECT IFNULL(SUM(total),0) AS t FROM sales "
             "WHERE MONTH(sale_date)=MONTH(CURDATE()) "
             "AND YEAR(sale_date)=YEAR(CURDATE())", fetch=True
-        )[0]["t"]
+        )[0]["t"])
         animals_sold = execute(
             "SELECT COUNT(*) AS c FROM sales WHERE animal_id IS NOT NULL",
             fetch=True
@@ -210,24 +211,24 @@ class SalesFrame(ctk.CTkFrame):
                   self.date, self.buyer):
             w.delete(0, "end")
 
-    # ---------- Validation ----------
+    # ---------- Validation (using pure logic) ----------
     def _collect(self):
-        if not self.item.get().strip():
-            raise ValueError("Item name is required.")
-        d = self.date.get().strip()
-        if d and not validate_date(d):
-            raise ValueError("Date must be YYYY-MM-DD.")
-        try:
-            q = float(self.qty.get())
-            p = float(self.price.get())
-        except ValueError:
-            raise ValueError("Quantity and Price must be numeric.")
+        d = validate_sale_input(
+            self.aid.get(),
+            self.item.get(),
+            self.qty.get(),
+            self.price.get(),
+            self.date.get(),
+            self.buyer.get(),
+        )
         return (
-            self.aid.get().strip() or None,
-            self.item.get().strip(),
-            q, p, q * p,
-            d or None,
-            self.buyer.get().strip() or None,
+            d["animal_id"],
+            d["item_name"],
+            d["quantity"],
+            d["unit_price"],
+            d["total"],
+            d["sale_date"],
+            d["buyer"],
         )
 
     # ---------- Finance sync ----------

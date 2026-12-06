@@ -1,6 +1,7 @@
 import customtkinter as ctk
 from tkinter import messagebox, ttk
 from database import execute, validate_date
+from modules.health_logic import validate_health_input
 
 # ---------- Theme ----------
 ACCENT = "#1f6aa5"
@@ -202,20 +203,23 @@ class HealthFrame(ctk.CTkFrame):
         for w in (self.aid, self.dis, self.diag, self.treat, self.vet, self.date):
             w.delete(0, "end")
 
-    # ---------- Validation ----------
+    # ---------- Validation (using pure logic) ----------
     def _collect(self):
-        if not self.aid.get().strip():
-            raise ValueError("Animal ID is required.")
-        d = self.date.get().strip()
-        if d and not validate_date(d):
-            raise ValueError("Date must be YYYY-MM-DD.")
+        d = validate_health_input(
+            self.aid.get(),
+            self.dis.get(),
+            self.diag.get(),
+            self.treat.get(),
+            self.vet.get(),
+            self.date.get(),
+        )
         return (
-            self.aid.get().strip(),
-            self.dis.get().strip() or None,
-            self.diag.get().strip() or None,
-            self.treat.get().strip() or None,
-            self.vet.get().strip() or None,
-            d or None,
+            d["animal_id"],
+            d["disease"],
+            d["diagnosis"],
+            d["treatment"],
+            d["vet_name"],
+            d["visit_date"],
         )
 
     # ---------- CRUD ----------

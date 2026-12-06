@@ -1,6 +1,11 @@
 import customtkinter as ctk
 from tkinter import messagebox, ttk
 from database import execute
+from modules.inventory_logic import (
+    validate_inventory_input,
+    is_low_stock,
+    LOW_STOCK_THRESHOLD,
+)
 
 # ---------- Theme ----------
 ACCENT = "#1f6aa5"
@@ -12,8 +17,6 @@ MUTED = "#6b7280"
 RED = "#dc2626"
 GREEN = "#16a34a"
 ORANGE = "#f59e0b"
-
-LOW_STOCK_THRESHOLD = 5   # এই সীমার নিচে হলে লাল হাইলাইট
 
 
 class InventoryFrame(ctk.CTkFrame):
@@ -141,7 +144,6 @@ class InventoryFrame(ctk.CTkFrame):
         self.tree.column("qty", width=90, anchor="e")
         self.tree.column("price", width=110, anchor="e")
 
-        # Row color: low stock লাল, স্বাভাবিক সবুজ
         self.tree.tag_configure("low", foreground=RED)
         self.tree.tag_configure("ok", foreground=TEXT)
 
@@ -171,10 +173,10 @@ class InventoryFrame(ctk.CTkFrame):
             "SELECT COUNT(*) AS c FROM inventory WHERE quantity <= %s",
             (LOW_STOCK_THRESHOLD,), fetch=True
         )[0]["c"]
-        total_value = execute(
+        total_value = float(execute(
             "SELECT IFNULL(SUM(quantity * unit_price),0) AS t FROM inventory",
             fetch=True
-        )[0]["t"]
+        )[0]["t"])
 
         cards = [
             ("Total Items", total, ACCENT),
@@ -218,21 +220,21 @@ class InventoryFrame(ctk.CTkFrame):
             w.delete(0, "end")
         self.cat.set("Feed")
 
-    # ---------- Validation ----------
+    # ---------- Validation (using pure logic) ----------
     def _collect(self):
-        if not self.name.get().strip():
-            raise ValueError("Item name is required.")
-        try:
-            q = float(self.qty.get() or 0)
-            p = float(self.price.get() or 0)
-        except ValueError:
-            raise ValueError("Quantity and Price must be numeric.")
-        return (
-            self.name.get().strip(),
+        d = validate_inventory_input(
+            self.name.get(),
             self.cat.get(),
-            q,
-            self.unit.get().strip() or "-",
-            p,
+            self.qty.get(),
+            self.unit.get(),
+            self.price.get(),
+        )
+        return (
+            d["item_name"],
+            d["category"],
+            d["quantity"],
+            d["unit"],
+            d["unit_price"],
         )
 
     # ---------- CRUD ----------
@@ -288,7 +290,7 @@ class InventoryFrame(ctk.CTkFrame):
         rows = execute(q, tuple(params), fetch=True)
         self.tree.delete(*self.tree.get_children())
         for r in rows:
-            tag = "low" if float(r["quantity"]) <= LOW_STOCK_THRESHOLD else "ok"
+            tag = "low" if is_low_stock(r["quantity"]) else "ok"
             self.tree.insert("", "end", values=tuple(r.values()), tags=(tag,))
 
         self.update_stats()

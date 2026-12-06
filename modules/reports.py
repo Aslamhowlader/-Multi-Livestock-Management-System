@@ -5,6 +5,7 @@ from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from datetime import datetime
 import csv
+from modules.reports_logic import period_format, report_filename
 
 # ---------- Theme ----------
 ACCENT = "#1f6aa5"
@@ -94,22 +95,22 @@ class ReportsFrame(ctk.CTkFrame):
         for w in self.summary_frame.winfo_children():
             w.destroy()
 
-        income = execute(
+        income = float(execute(
             "SELECT IFNULL(SUM(amount),0) AS t FROM finance WHERE type='Income'",
-            fetch=True)[0]["t"]
-        expense = execute(
+            fetch=True)[0]["t"])
+        expense = float(execute(
             "SELECT IFNULL(SUM(amount),0) AS t FROM finance WHERE type='Expense'",
-            fetch=True)[0]["t"]
+            fetch=True)[0]["t"])
         profit = income - expense
         animals = execute(
             "SELECT COUNT(*) AS c FROM animals WHERE status='Active'",
             fetch=True)[0]["c"]
-        sales = execute(
+        sales = float(execute(
             "SELECT IFNULL(SUM(total),0) AS t FROM sales", fetch=True
-        )[0]["t"]
-        purchases = execute(
+        )[0]["t"])
+        purchases = float(execute(
             "SELECT IFNULL(SUM(total),0) AS t FROM purchases", fetch=True
-        )[0]["t"]
+        )[0]["t"])
 
         cards = [
             ("💰 Income", f"৳ {income:,.0f}", GREEN),
@@ -134,9 +135,7 @@ class ReportsFrame(ctk.CTkFrame):
     # ---------- Generate ----------
     def generate(self):
         period = self.period.get()
-        fmt = {"Daily": "%Y-%m-%d",
-               "Monthly": "%Y-%m",
-               "Yearly": "%Y"}[period]
+        fmt = period_format(period)
 
         self.load_summary()
 
@@ -269,15 +268,12 @@ class ReportsFrame(ctk.CTkFrame):
     # ---------- Export CSV ----------
     def export_csv(self):
         period = self.period.get()
-        fmt = {"Daily": "%Y-%m-%d",
-               "Monthly": "%Y-%m",
-               "Yearly": "%Y"}[period]
+        fmt = period_format(period)
 
         path = filedialog.asksaveasfilename(
             defaultextension=".csv",
             filetypes=[("CSV files", "*.csv")],
-            initialfile=f"report_{period.lower()}_"
-                        f"{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+            initialfile=report_filename(period),
         )
         if not path:
             return

@@ -4,6 +4,7 @@ import customtkinter as ctk
 from tkinter import messagebox, ttk
 from PIL import Image
 from database import execute, validate_date
+from modules.animals_logic import validate_animal_input
 
 QR_DIR = "qr_codes"
 os.makedirs(QR_DIR, exist_ok=True)
@@ -23,15 +24,10 @@ STATUS_COLORS = {
 
 
 def _safe_tag(tag: str) -> str:
-    """Convert tag to a safe filename (no spaces, no special chars)."""
     return re.sub(r"[^A-Za-z0-9_\-]", "_", tag.strip())
 
 
 def _generate_qr(tag: str, path: str):
-    """
-    Generate a QR code PNG using the `qrcode` package.
-    Tries multiple API styles to be compatible with different versions.
-    """
     try:
         import qrcode
     except ImportError as e:
@@ -39,14 +35,15 @@ def _generate_qr(tag: str, path: str):
             "qrcode package not installed. Run: pip install \"qrcode[pil]\""
         ) from e
 
-    # Style 1: qrcode.make (works on most versions)
     if hasattr(qrcode, "make"):
-        img = qrcode.make(tag)
-        img.save(path)
-        return
+        try:
+            img = qrcode.make(tag)
+            img.save(path)
+            return
+        except Exception:
+            pass
 
-    # Style 2: QRCode class
-    if hasattr(qrcode, "QRCode"):
+    try:
         from qrcode.constants import ERROR_CORRECT_M
         qr = qrcode.QRCode(
             version=1,
@@ -58,19 +55,15 @@ def _generate_qr(tag: str, path: str):
         qr.make(fit=True)
         img = qr.make_image(fill_color="black", back_color="white")
         img.save(path)
-        return
-
-    raise RuntimeError(
-        "Installed 'qrcode' package does not expose make() or QRCode(). "
-        "Reinstall with: pip install --force-reinstall \"qrcode[pil]\""
-    )
+    except Exception as e:
+        raise RuntimeError(f"QR generation failed: {e}") from e
 
 
 class AnimalsFrame(ctk.CTkFrame):
     def __init__(self, master):
         super().__init__(master, fg_color="transparent")
         self.selected_id = None
-        self._qr_image = None  # keep reference
+        self._qr_image = None
 
         # ---------- Header ----------
         header = ctk.CTkFrame(self, fg_color="transparent")
@@ -348,34 +341,26 @@ class AnimalsFrame(ctk.CTkFrame):
         ctk.CTkButton(win, text="Close", command=win.destroy,
                       fg_color=ACCENT).pack(pady=12)
 
-    # ---------- Validation ----------
+    # ---------- Validation (using pure logic) ----------
     def _collect(self):
-        tag = self.tag.get().strip()
-        if not tag:
-            raise ValueError("Tag No is required.")
         if self.type_cb.get() not in self.types:
             raise ValueError("Invalid animal type selected.")
-
-        birth = self.birth.get().strip()
-        if birth and not validate_date(birth):
-            raise ValueError("Birth date must be YYYY-MM-DD.")
-
-        weight_raw = self.weight.get().strip()
-        if weight_raw:
-            try:
-                weight = float(weight_raw)
-                if weight < 0:
-                    raise ValueError
-            except ValueError:
-                raise ValueError("Weight must be a positive number.")
-        else:
-            weight = None
-
+        d = validate_animal_input(
+            self.tag.get(),
+            self.breed.get(),
+            self.gender.get(),
+            self.birth.get(),
+            self.weight.get(),
+        )
         return (
-            tag, self.types[self.type_cb.get()],
-            self.breed.get().strip() or None,
-            self.gender.get(), birth or None, weight,
-            self.status.get(), self.notes.get().strip() or None,
+            d["tag"],
+            self.types[self.type_cb.get()],
+            d["breed"],
+            d["gender"],
+            d["birth"],
+            d["weight"],
+            self.status.get(),
+            self.notes.get().strip() or None,
         )
 
     # ---------- CRUD ----------

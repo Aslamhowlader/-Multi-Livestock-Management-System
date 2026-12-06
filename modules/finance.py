@@ -1,8 +1,9 @@
 import customtkinter as ctk
 from tkinter import messagebox, ttk
-from database import execute, validate_date
+from database import execute
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from modules.finance_logic import validate_finance_input, compute_profit
 
 # ---------- Theme ----------
 ACCENT = "#1f6aa5"
@@ -166,14 +167,13 @@ class FinanceFrame(ctk.CTkFrame):
         for w in self.chart_frame.winfo_children():
             w.destroy()
 
-        # Convert Decimal → float (matplotlib needs float)
         income = float(execute(
             "SELECT IFNULL(SUM(amount),0) AS t FROM finance WHERE type='Income'",
             fetch=True)[0]["t"])
         expense = float(execute(
             "SELECT IFNULL(SUM(amount),0) AS t FROM finance WHERE type='Expense'",
             fetch=True)[0]["t"])
-        profit = income - expense
+        profit = compute_profit(income, expense)
 
         cards = [
             ("💰 Total Income", f"৳ {income:,.0f}", GREEN),
@@ -191,7 +191,7 @@ class FinanceFrame(ctk.CTkFrame):
             ctk.CTkLabel(card, text=val, font=("Segoe UI", 20, "bold"),
                          text_color=color).pack(pady=(0, 10))
 
-        # Pie chart: Income vs Expense
+        # Pie chart
         fig = Figure(figsize=(4.5, 2.2), dpi=100)
         ax = fig.add_subplot(111)
         if income > 0 or expense > 0:
@@ -238,21 +238,21 @@ class FinanceFrame(ctk.CTkFrame):
             w.delete(0, "end")
         self.type_cb.set("Income")
 
-    # ---------- Validation ----------
+    # ---------- Validation (using pure logic) ----------
     def _collect(self):
-        try:
-            amt = float(self.amount.get())
-        except ValueError:
-            raise ValueError("Amount must be numeric.")
-        d = self.date.get().strip()
-        if d and not validate_date(d):
-            raise ValueError("Date must be YYYY-MM-DD.")
-        return (
+        d = validate_finance_input(
             self.type_cb.get(),
-            self.category.get().strip() or None,
-            amt,
-            self.desc.get().strip() or None,
-            d or None,
+            self.category.get(),
+            self.amount.get(),
+            self.desc.get(),
+            self.date.get(),
+        )
+        return (
+            d["type"],
+            d["category"],
+            d["amount"],
+            d["description"],
+            d["entry_date"],
         )
 
     # ---------- CRUD ----------

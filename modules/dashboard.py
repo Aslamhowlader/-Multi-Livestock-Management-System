@@ -3,6 +3,7 @@ from database import execute
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from datetime import date, datetime
+from modules.dashboard_logic import normalize_to_date, sort_events
 
 # ---------- Theme ----------
 ACCENT = "#1f6aa5"
@@ -100,12 +101,12 @@ class DashboardFrame(ctk.CTkFrame):
         total_types = execute(
             "SELECT COUNT(*) AS c FROM animal_types", fetch=True
         )[0]["c"]
-        income = execute(
+        income = float(execute(
             "SELECT IFNULL(SUM(amount),0) AS t FROM finance WHERE type='Income'", fetch=True
-        )[0]["t"]
-        expense = execute(
+        )[0]["t"])
+        expense = float(execute(
             "SELECT IFNULL(SUM(amount),0) AS t FROM finance WHERE type='Expense'", fetch=True
-        )[0]["t"]
+        )[0]["t"])
         profit = income - expense
 
         cards = [
@@ -214,19 +215,6 @@ class DashboardFrame(ctk.CTkFrame):
                      font=("Segoe UI", 13, "bold"),
                      text_color=TEXT).pack(anchor="w", padx=14, pady=(10, 6))
 
-        def _to_date(ts):
-            """datetime/date/str → date (or None)."""
-            if ts is None:
-                return None
-            if isinstance(ts, datetime):
-                return ts.date()
-            if isinstance(ts, date):
-                return ts
-            try:
-                return datetime.strptime(str(ts)[:10], "%Y-%m-%d").date()
-            except Exception:
-                return None
-
         events = []
 
         try:
@@ -235,9 +223,7 @@ class DashboardFrame(ctk.CTkFrame):
                 "ORDER BY created_at DESC LIMIT 3", fetch=True
             )
             for r in animals:
-                d = _to_date(r["ts"])
-                if d:
-                    events.append((d, f"🐄 Added {r['label']}"))
+                events.append((r["ts"], f"🐄 Added {r['label']}"))
         except Exception:
             pass
 
@@ -247,9 +233,7 @@ class DashboardFrame(ctk.CTkFrame):
                 "ORDER BY id DESC LIMIT 3", fetch=True
             )
             for r in sales:
-                d = _to_date(r["ts"])
-                if d:
-                    events.append((d, f"💵 Sold {r['label']}"))
+                events.append((r["ts"], f"💵 Sold {r['label']}"))
         except Exception:
             pass
 
@@ -259,15 +243,13 @@ class DashboardFrame(ctk.CTkFrame):
                 "ORDER BY id DESC LIMIT 3", fetch=True
             )
             for r in health:
-                d = _to_date(r["ts"])
-                if d:
-                    events.append((d, f"🩺 Treated {r['label']}"))
+                events.append((r["ts"], f"🩺 Treated {r['label']}"))
         except Exception:
             pass
 
-        # এখন সব `date` টাইপ, নিরাপদে সাজানো যায়
-        events.sort(key=lambda x: x[0], reverse=True)
-        events = events[:7]
+        # Normalize & sort via pure logic
+        events = [(normalize_to_date(ts), txt) for ts, txt in events]
+        events = sort_events(events)[:7]
 
         if not events:
             ctk.CTkLabel(self.activity_frame, text="No activity yet",

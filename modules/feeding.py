@@ -1,6 +1,7 @@
 import customtkinter as ctk
 from tkinter import messagebox, ttk
 from database import execute, validate_date
+from modules.feeding_logic import validate_feeding_input
 
 # ---------- Theme ----------
 ACCENT = "#1f6aa5"
@@ -196,23 +197,21 @@ class FeedingFrame(ctk.CTkFrame):
         for w in (self.aid, self.feed, self.qty, self.unit, self.date):
             w.delete(0, "end")
 
-    # ---------- Validation ----------
+    # ---------- Validation (using pure logic) ----------
     def _collect(self):
-        if not self.aid.get().strip():
-            raise ValueError("Animal ID is required.")
-        d = self.date.get().strip()
-        if d and not validate_date(d):
-            raise ValueError("Date must be YYYY-MM-DD.")
-        try:
-            q = float(self.qty.get())
-        except ValueError:
-            raise ValueError("Quantity must be numeric.")
+        d = validate_feeding_input(
+            self.aid.get(),
+            self.feed.get(),
+            self.qty.get(),
+            self.unit.get(),
+            self.date.get(),
+        )
         return (
-            self.aid.get().strip(),
-            self.feed.get().strip() or None,
-            q,
-            self.unit.get().strip() or "kg",
-            d or None,
+            d["animal_id"],
+            d["feed_name"],
+            d["quantity"],
+            d["unit"],
+            d["feed_date"],
         )
 
     # ---------- CRUD ----------

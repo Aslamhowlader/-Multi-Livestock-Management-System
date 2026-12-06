@@ -1,6 +1,7 @@
 import customtkinter as ctk
 from tkinter import messagebox, ttk
-from database import execute, validate_date
+from database import execute
+from modules.breeding_logic import validate_breeding_input
 
 # ---------- Theme ----------
 ACCENT = "#1f6aa5"
@@ -219,23 +220,25 @@ class BreedingFrame(ctk.CTkFrame):
             w.delete(0, "end")
         self.preg.set("Mated")
 
-    # ---------- Validation ----------
+    # ---------- Validation (using pure logic) ----------
     def _collect(self):
-        if not self.fid.get().strip():
-            raise ValueError("Female ID is required.")
-        for d, label in [(self.mdate.get(), "Mating"),
-                         (self.edate.get(), "Expected"),
-                         (self.ddate.get(), "Delivery")]:
-            if d.strip() and not validate_date(d):
-                raise ValueError(f"{label} date must be YYYY-MM-DD.")
-        return (
-            self.fid.get().strip(),
-            self.mid.get().strip() or None,
-            self.mdate.get().strip() or None,
+        d = validate_breeding_input(
+            self.fid.get(),
+            self.mid.get(),
+            self.mdate.get(),
             self.preg.get(),
-            self.edate.get().strip() or None,
-            self.ddate.get().strip() or None,
-            self.notes.get().strip() or None,
+            self.edate.get(),
+            self.ddate.get(),
+            self.notes.get(),
+        )
+        return (
+            d["female_id"],
+            d["male_id"],
+            d["mating_date"],
+            d["pregnancy_status"],
+            d["expected_delivery"],
+            d["delivery_date"],
+            d["notes"],
         )
 
     # ---------- CRUD ----------

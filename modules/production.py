@@ -1,6 +1,7 @@
 import customtkinter as ctk
 from tkinter import messagebox, ttk
-from database import execute, validate_date
+from database import execute
+from modules.production_logic import validate_production_input
 
 # ---------- Theme ----------
 ACCENT = "#1f6aa5"
@@ -137,7 +138,6 @@ class ProductionFrame(ctk.CTkFrame):
         self.tree.column("id", width=50, anchor="center")
         self.tree.column("qty", width=90, anchor="e")
 
-        # Product type অনুযায়ী রঙ
         self.tree.tag_configure("Milk", foreground=BLUE)
         self.tree.tag_configure("Egg", foreground="#f59e0b")
         self.tree.tag_configure("Weight", foreground=PURPLE)
@@ -160,18 +160,18 @@ class ProductionFrame(ctk.CTkFrame):
 
         total_records = execute("SELECT COUNT(*) AS c FROM production",
                                 fetch=True)[0]["c"]
-        total_milk = execute(
+        total_milk = float(execute(
             "SELECT IFNULL(SUM(quantity),0) AS s FROM production "
             "WHERE product_type='Milk'", fetch=True
-        )[0]["s"]
-        total_egg = execute(
+        )[0]["s"])
+        total_egg = float(execute(
             "SELECT IFNULL(SUM(quantity),0) AS s FROM production "
             "WHERE product_type='Egg'", fetch=True
-        )[0]["s"]
-        total_weight = execute(
+        )[0]["s"])
+        total_weight = float(execute(
             "SELECT IFNULL(SUM(quantity),0) AS s FROM production "
             "WHERE product_type='Weight'", fetch=True
-        )[0]["s"]
+        )[0]["s"])
 
         cards = [
             ("Records", total_records, ACCENT),
@@ -214,23 +214,21 @@ class ProductionFrame(ctk.CTkFrame):
             w.delete(0, "end")
         self.ptype.set("Milk")
 
-    # ---------- Validation ----------
+    # ---------- Validation (using pure logic) ----------
     def _collect(self):
-        if not self.aid.get().strip():
-            raise ValueError("Animal ID is required.")
-        d = self.date.get().strip()
-        if d and not validate_date(d):
-            raise ValueError("Date must be YYYY-MM-DD.")
-        try:
-            q = float(self.qty.get())
-        except ValueError:
-            raise ValueError("Quantity must be numeric.")
-        return (
-            self.aid.get().strip(),
+        d = validate_production_input(
+            self.aid.get(),
             self.ptype.get(),
-            q,
-            self.unit.get().strip() or "-",
-            d or None,
+            self.qty.get(),
+            self.unit.get(),
+            self.date.get(),
+        )
+        return (
+            d["animal_id"],
+            d["product_type"],
+            d["quantity"],
+            d["unit"],
+            d["record_date"],
         )
 
     # ---------- CRUD ----------
