@@ -34,3 +34,9 @@ Thumbs.db
 
 # Logs
 *.log
+# Python cache
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+htmlcov/
