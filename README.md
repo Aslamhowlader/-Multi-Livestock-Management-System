@@ -2,11 +2,17 @@
 
 ### A Complete Python-Based Livestock Management Solution
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)
-![MySQL](https://img.shields.io/badge/Database-MySQL-orange?logo=mysql)
-![Platform](https://img.shields.io/badge/Platform-Desktop-lightgrey)
-![Status](https://img.shields.io/badge/Status-Under%20Development-yellow)
-![License](https://img.shields.io/badge/License-MIT-green)
+## 👥 Project Team
+
+The project was developed with the collaboration and contribution of our team members.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Aslamhowlader/Social-Media-Sentiment-Analysis-using-Machine-Learning/main/Group_photo.png" alt="Project Team Group Photo" width="750">
+</p>
+
+<p align="center">
+  <b>Multi-Livestock Management System – Project Team</b>
+</p>
 
 ---
 
