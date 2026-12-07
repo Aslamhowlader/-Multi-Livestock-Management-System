@@ -75,6 +75,12 @@ def execute(query, params=(), fetch=False, many=False):
         except Exception:
             pass
         raise RuntimeError(f"SQL error: {e}\nQuery: {query}") from e
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise RuntimeError(f"Unexpected error: {e}\nQuery: {query}") from e
     finally:
         try:
             cursor.close()
@@ -98,7 +104,16 @@ def execute_transaction(statements):
         conn.commit()
         return results
     except Error as e:
-        conn.rollback()
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise RuntimeError(f"Transaction failed: {e}") from e
+    except Exception as e:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
         raise RuntimeError(f"Transaction failed: {e}") from e
     finally:
         cursor.close()

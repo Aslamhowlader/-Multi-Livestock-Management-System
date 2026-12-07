@@ -1,6 +1,15 @@
 CREATE DATABASE IF NOT EXISTS livestock_db;
 USE livestock_db;
+USE livestock_db;
 
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password_hash VARCHAR(200) NOT NULL,
+    salt VARCHAR(50) NOT NULL,
+    role ENUM('admin','user') DEFAULT 'user',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 -- ========================
 -- Animal Types
 -- ========================

@@ -300,3 +300,5 @@ class DashboardFrame(ctk.CTkFrame):
                          text=f"#{r['animal_id']} • {r['vaccine_name'] or 'Vaccine'}",
                          font=("Segoe UI", 11),
                          text_color=TEXT).pack(side="left", padx=6)
+
+

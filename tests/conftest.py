@@ -31,7 +31,7 @@ DB_CONFIG = {
 TABLES = [
     "finance", "purchases", "sales", "inventory", "production",
     "breeding", "feeding", "vaccinations", "health_records",
-    "animals", "animal_types",
+    "animals", "animal_types", "users",
 ]
 
 
