@@ -113,13 +113,13 @@ class ReportsFrame(ctk.CTkFrame):
         )[0]["t"])
 
         cards = [
-            ("💰 Income", f"৳ {income:,.0f}", GREEN),
-            ("💸 Expense", f"৳ {expense:,.0f}", RED),
-            ("📈 Profit", f"৳ {profit:,.0f}",
+            ("💰 Income", f"BDT {income:,.0f}", GREEN),
+            ("💸 Expense", f"BDT {expense:,.0f}", RED),
+            ("📈 Profit", f"BDT {profit:,.0f}",
              BLUE if profit >= 0 else RED),
             ("🐄 Animals", animals, ACCENT),
-            ("💵 Sales", f"৳ {sales:,.0f}", PURPLE),
-            ("🛒 Purchases", f"৳ {purchases:,.0f}", "#f59e0b"),
+            ("💵 Sales", f"BDT {sales:,.0f}", PURPLE),
+            ("🛒 Purchases", f"BDT {purchases:,.0f}", "#f59e0b"),
         ]
         for label, val, color in cards:
             card = ctk.CTkFrame(self.summary_frame, fg_color=BG_CARD,
@@ -163,21 +163,21 @@ class ReportsFrame(ctk.CTkFrame):
         if income:
             for r in income:
                 self.result.insert("end",
-                                   f"  {r['d']}: ৳ {float(r['t']):,.0f}\n")
+                                   f"  {r['d']}: {float(r['t']):,.0f}\n")
         else:
             self.result.insert("end", "  No records\n")
         self.result.insert("end",
-                           f"  Subtotal: ৳ {total_income:,.0f}\n\n")
+                           f"  Subtotal: {total_income:,.0f}\n\n")
 
         self.result.insert("end", "💸 Expense:\n")
         if expense:
             for r in expense:
                 self.result.insert("end",
-                                   f"  {r['d']}: ৳ {float(r['t']):,.0f}\n")
+                                   f"  {r['d']}: {float(r['t']):,.0f}\n")
         else:
             self.result.insert("end", "  No records\n")
         self.result.insert("end",
-                           f"  Subtotal: ৳ {total_expense:,.0f}\n\n")
+                           f"  Subtotal: {total_expense:,.0f}\n\n")
 
         # ---- Animals ----
         animals = execute(
@@ -223,11 +223,12 @@ class ReportsFrame(ctk.CTkFrame):
             ax1.bar(labels2, vals2, color=RED, label="Expense",
                     alpha=0.7, width=0.4)
 
-        ax1.set_title(f"{self.period.get()} Income vs Expense",
+        ax1.set_title(f"{self.period.get()} Income vs Expense (BDT)",
                       fontsize=11, color=TEXT)
-        ax1.set_ylabel("Amount (৳)", fontsize=9)
+        ax1.set_ylabel("Amount (BDT)", fontsize=9)
         ax1.tick_params(labelsize=8, axis="x", rotation=30)
-        ax1.legend(fontsize=8)
+        if income or expense:
+            ax1.legend(fontsize=8)
         for spine in ("top", "right"):
             ax1.spines[spine].set_visible(False)
         fig1.tight_layout()
@@ -299,13 +300,13 @@ class ReportsFrame(ctk.CTkFrame):
                 writer.writerow([])
 
                 writer.writerow(["Income"])
-                writer.writerow(["Period", "Amount"])
+                writer.writerow(["Period", "Amount (BDT)"])
                 for r in income:
                     writer.writerow([r["d"], r["t"]])
                 writer.writerow([])
 
                 writer.writerow(["Expense"])
-                writer.writerow(["Period", "Amount"])
+                writer.writerow(["Period", "Amount (BDT)"])
                 for r in expense:
                     writer.writerow([r["d"], r["t"]])
 
